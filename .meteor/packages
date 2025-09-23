@@ -1,0 +1,111 @@
+# Meteor packages used by this project, one per line.
+# Check this file (and the other files in this directory) into your repository.
+#
+# 'meteor add' and 'meteor remove' will edit this file for you,
+# but you can also edit it by hand.
+cultofcoders:redis-oplog
+meteor-base@1.5.1             # Packages every Meteor app needs to have
+mobile-experience@1.1.1       # Packages for a great mobile UX
+mongo@1.16.10                  # The database Meteor supports right now
+blaze-html-templates          # Compile .html files into Meteor Blaze views
+session@1.2.1                 # Client-side reactive dictionary for your app
+jquery@3.0.0!                 # Helpful client-side library
+tracker@1.3.3                 # Meteor's client-side reactive programming library
+es5-shim@4.8.0                # ECMAScript 5 compatibility for older browsers.
+ecmascript@0.16.8             # Enable ECMAScript2015+ syntax in app code
+
+aldeed:autoform@7.0.0!
+matb33:collection-hooks # Important! Put the package here to load with highest priority. Needed before Roles package.
+themeteorchef:bert
+perak:codemirror
+#flemay:less-autoprefixer
+semantic:ui
+semantic:ui-data
+email@2.2.6
+reactive-var@1.0.12
+okgrow:router-autoscroll
+copleykj:livestamp
+tmeasday:publish-counts
+ejson@1.1.3
+huaming:js-xlsx
+pfafman:filesaver
+meteorhacks:subs-manager
+richsilv:pikaday
+random@1.2.1
+froatsnook:valid-email
+dburles:collection-helpers
+natestrauser:connection-banner
+momentjs:moment
+shell-server@0.5.0
+check@1.4.1
+semantic:ui-dropdown
+dynamic-import@0.7.3
+edgee:slingshot
+jparker:crypto-md5
+thinksoftware:image-resize-client
+sakulstra:aggregate
+standard-minifier-js@2.8.1
+simple:json-routes
+utilities:avatar
+# yogiben:autoform-tags
+sayawan:pickadate
+nano:linkedin-api
+templates:array
+iron:router
+meteorhacks:inject-initial
+accounts-password@2.4.0
+fb:iron-router-progress
+accounts-base@2.2.11
+accounts-oauth@1.4.4
+accounts-ui@1.4.2
+less
+code-prettify@=2.0.0
+http@2.0.0!
+coffeescript@2.4.1!
+manuelschoebel:wait-on-lib
+zimme:active-route
+alanning:roles@3.5.1
+fb:friendly-slugs
+fb:vermongo
+fb:useraccounts-semantic-ui
+service-configuration@1.3.4
+mizzao:user-status
+fb:accounts-linkedin
+oauth@2.2.1
+fundingbox-linkservices
+underscore@1.6.1
+juliancwirko:postcss
+aldeed:template-extension
+aldeed:delete-button
+fb:autoform-datetimepicker
+fb:comments-ui
+fb:autoform-semantic-ui
+aldeed:tabular
+ddp-rate-limiter@1.2.1
+accounts-passwordless@2.1.4
+logging@1.3.4
+accounts-google@1.4.0
+accounts-fundingbox
+fundingbox-config-ui
+reactive-dict@1.3.1
+simple:rest-json-error-handler
+onepass:analytics
+drewy:datetimepicker@=1.0.3
+fb:print-ui
+mousetrap:mousetrap
+useraccounts:core@1.16.2
+useraccounts:iron-routing
+onepass:search-engine
+quave:settings
+aldeed:schema-deny
+#ipstas:autoform-tags-typeahead
+manuel:reactivearray
+react-template-helper
+dburles:spacebars-tohtml
+onepass:ssi.services
+meteor.accounts.onepass.passkey
+onepass:vault.secrets
+seba:method-hooks
+disable-oplog@1.0.7
+onepass.json-to-simplechema
+onepass:autoform-codemirror

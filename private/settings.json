@@ -1,0 +1,28 @@
+{
+  "accounts": {
+    "redirectUrl": "/",
+    "smtpUrl": "smtp://",
+    "domain": "https://mydomain.eu",
+    "subdomain": "issuerdashboard"
+  },
+  "ssi": {
+    "issuerApiProtocol": "https",
+    "issuerApiHost": "issuer.ssi.getonepass.eu",
+    "verifierApiProtocol": "https",
+    "verifierApiHost": "verifier.ssi.getonepass.eu"
+  },
+  "users": [
+    {
+      "username": "admin",
+      "email": "admin@mydomain.com",
+      "password": "1234abc"
+    }
+  ],
+  "public": {
+    "accounts": {
+      "domain": "https://app.mydomain.eu",
+      "defaultLayout": "account",
+      "redirectUrl": "/"
+    }
+  }
+}

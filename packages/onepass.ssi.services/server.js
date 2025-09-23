@@ -1,0 +1,13 @@
+import "./src/server/publications.js"
+import "./src/server/methods/startup.ts"
+import "./src/server/methods/oidc4vc.js"
+import "./src/server/methods/oidc4vp.js"
+import "./src/server/methods/oidc4-veramo.js"
+import "./src/server/routes/api.js"
+import "./src/both/collections/definition-credentials.js"
+import "./src/both/collections/definition-vc-offers.js"
+import "./src/both/collections/definition-vp-requests.js"
+import "./src/both/collections/definition-presentation-definitions.js"
+import "./src/both/collections/hooks.js"
+import "./src/both/collections/startup.js"
+

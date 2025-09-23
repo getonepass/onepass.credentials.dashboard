@@ -1,0 +1,34 @@
+<template name="ssiWalletConnect">
+  <div class="ui center aligned basic segment description">
+    {{#if VPRequest}}
+    {{#if equal VPRequest.status "verified"}}
+      <h1 class="ui very wide center aligned header">Your wallet is connected now</h1>
+      <div class="ui horizontal divider"></div>
+      <p>You can now close this modal</p>
+    {{else if equal VPRequest.status "expired"}}
+    <h1 class="ui very wide center aligned header">Connection has timed out</h1>
+    <div class="ui horizontal divider"></div>
+    <p><button class="ui secondary mini button"><i class="fa-regular fa-window-restore"></i> Generate a new code</button></p>
+    {{else if equal VPRequest.status "error"}}
+    <h1 class="ui very wide center aligned header">An error has ocurred</h1>
+    <div class="ui horizontal divider"></div>
+    <p>You can now close this modal</p>
+    <p>or</p>
+    <p><button class="ui secondary mini button"><i class="fa-regular fa-window-restore"></i> Generate a new code</button>
+    </p>
+    {{else}}
+    <img class="ui fluid rounded image" src="{{VPRequest.QRCode}}">
+    <div class="ui horizontal divider"></div>
+    <p>Open your wallet app and scan the QR code to continue</p>
+    <p><button class="ui secondary mini button"><i class="fa-regular fa-window-restore"></i> Copy link</button></p>
+    {{/if}}
+    {{else}}
+    <svg class="svg-inline--fa fa-spinner-third fa-2xl fa-spin" aria-hidden="true" focusable="false" data-prefix="far"
+      data-icon="spinner-third" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" data-fa-i2svg="">
+      <path fill="currentColor"
+        d="M457 372c11.5 6.6 26.3 2.7 31.8-9.3C503.7 330.2 512 294.1 512 256C512 122.7 410.1 13.2 280 1.1C266.8-.1 256 10.7 256 24s10.8 23.9 24 25.4C383.5 61.2 464 149.2 464 256c0 29.3-6.1 57.3-17 82.6c-5.3 12.2-1.5 26.8 10 33.5z">
+      </path>
+    </svg>
+    {{/if}}
+  </div>
+</template>

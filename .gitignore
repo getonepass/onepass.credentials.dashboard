@@ -1,0 +1,22 @@
+node_modules/
+.DS_Store
+package-lock.json
+releases/
+build/
+.build
+.vscode
+jsconfig.json
+.env
+.env.production
+.env.staging
+.env.development
+.env.local
+.infisical.json
+
+# Infisical - Settings files with injected secrets (never commit these)
+private/cli/mup/*/settings.json
+private/cli/mup/prod/settings.json
+private/cli/mup/staging/settings.json
+private/cli/mup/dev/settings.json
+copilot/crm/manifest.yml
+copilot/crm-testbed/manifest.yml
