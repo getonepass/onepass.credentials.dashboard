@@ -3,7 +3,6 @@
 #
 # 'meteor add' and 'meteor remove' will edit this file for you,
 # but you can also edit it by hand.
-cultofcoders:redis-oplog
 meteor-base@1.5.1             # Packages every Meteor app needs to have
 mobile-experience@1.1.1       # Packages for a great mobile UX
 mongo@1.16.10                  # The database Meteor supports right now
@@ -89,13 +88,11 @@ accounts-fundingbox
 fundingbox-config-ui
 reactive-dict@1.3.1
 simple:rest-json-error-handler
-onepass:analytics
 drewy:datetimepicker@=1.0.3
 fb:print-ui
 mousetrap:mousetrap
 useraccounts:core@1.16.2
 useraccounts:iron-routing
-onepass:search-engine
 quave:settings
 aldeed:schema-deny
 #ipstas:autoform-tags-typeahead
@@ -104,7 +101,6 @@ react-template-helper
 dburles:spacebars-tohtml
 onepass:ssi.services
 meteor.accounts.onepass.passkey
-onepass:vault.secrets
 seba:method-hooks
 disable-oplog@1.0.7
 onepass.json-to-simplechema

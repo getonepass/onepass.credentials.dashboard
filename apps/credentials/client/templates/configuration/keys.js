@@ -3,7 +3,7 @@ Template.issuerKeys.onCreated(function () {
   self.orgKeysAreSet = new ReactiveVar(0)
 
   Meteor.call(
-    "getIssuerProfileSecrets", this.data.organization._id, this.data.profile.slug, function (err, result) {
+    "getIssuerProfileSecrets", this.data.profile.slug, function (err, result) {
       // console.log(err, result)
       if (!err && result) {
         self.orgKeysAreSet.set(1)
@@ -51,7 +51,7 @@ Template.issuerKeys.events({
 
     $(event.currentTarget).addClass("loading")
 
-    Meteor.call("storeOrganizationKeys", template.data.organization._id._str, did, ES256, ES256K, template.data.profile.slug, function(err, result) {
+    Meteor.call("storeProfileKeys", did, ES256, ES256K, template.data.profile.slug, function(err, result) {
       console.log(template)
       if (err) {
         console.log(err)

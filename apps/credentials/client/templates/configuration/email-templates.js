@@ -40,17 +40,14 @@ Template.issuerEmailTemplates.events({
     modal.addClass("small").removeClass("maximized").removeClass("minimized")
     $("#default-modal.modal > .header .title").text("Create new email template")
     if (typeof renderedDettachedDefaultModal != "undefined") Blaze.remove(renderedDettachedDefaultModal)
-    const ownerOrg = Organizations.findOne({ slug: getContext() })
-    if (ownerOrg) {
-      renderedDettachedDefaultModal = Blaze.renderWithData(Template.addNewEmailTemplateForm, {ownerOrg: ownerOrg._id._str}, parent)
-      modal
-        .modal({
-          transition: "fade up",
-          closable: false,
-          duration: 200
-        })
-        .modal("show")
-    }
+    renderedDettachedDefaultModal = Blaze.renderWithData(Template.addNewEmailTemplateForm, {}, parent)
+    modal
+      .modal({
+        transition: "fade up",
+        closable: false,
+        duration: 200
+      })
+      .modal("show")
   },
   "click .editTemplateButton": function(e, template) {
     e.preventDefault()
@@ -61,23 +58,19 @@ Template.issuerEmailTemplates.events({
     modal.addClass("small").removeClass("maximized").removeClass("minimized")
     $("#default-modal.modal > .header .title").text("Create new email template")
     if (typeof renderedDettachedDefaultModal != "undefined") Blaze.remove(renderedDettachedDefaultModal)
-    const ownerOrg = Organizations.findOne({ slug: getContext() })
-    if (ownerOrg) {
-      renderedDettachedDefaultModal = Blaze.renderWithData(Template.editEmailTemplateForm, {doc: emailTemplate}, parent)
-      modal
-        .modal({
-          transition: "fade up",
-          closable: false,
-          duration: 200
-        })
-        .modal("show")
-    }
+    renderedDettachedDefaultModal = Blaze.renderWithData(Template.editEmailTemplateForm, {doc: emailTemplate}, parent)
+    modal
+      .modal({
+        transition: "fade up",
+        closable: false,
+        duration: 200
+      })
+      .modal("show")
   },
   "click .removeTemplateButton": function(e, template) {
     e.preventDefault()
     const templateId = new Mongo.ObjectID($(e.currentTarget).attr("data-id"))
-    const emailTemplate = NotificationTemplates.findOne({ _id: templateId })
-    if (template && !confirm(`Are you really sure that you want to remove the template "${emailTemplate.template_name}"?`)) {
+    if (template && !confirm(`Are you really sure that you want to remove the template "${template_name}"?`)) {
       return false
     }
 

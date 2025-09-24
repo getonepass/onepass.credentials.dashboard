@@ -1,19 +1,3 @@
-import SimpleSchema from "simpl-schema"
-import RegEx from "/passport.schemas/lib/collections/datasources/regExp.js"
-
-AutoForm.hooks({
-  addNewIssuerProfileForm: {
-    onSuccess(formType, result) {
-      if (!result) {
-        Bert.alert("There was a problem creating your profile. Ensure that there isn't another profile with the same name.", "danger", "circular-bottom-right")
-        return false
-      }
-      Bert.alert("Profile created successfully", "success", "circular-bottom-right")
-      return true
-    }
-  }
-})
-
 Template.issuerProfiles.onRendered(function() {
   $('.ui.accordion').accordion()
 })
@@ -26,39 +10,10 @@ Template.issuerProfiles.events({
     modal.addClass("small").removeClass("maximized").removeClass("minimized")
     $("#default-modal.modal > .header .title").text("Create new issuer profile")
     if (typeof renderedDettachedDefaultModal != "undefined") Blaze.remove(renderedDettachedDefaultModal)
-    const newIssuerSchema = new SimpleSchema({
-      name: {
-        type: String,
-        optional: false,
-        label: "Display name"
-      },
-      type: {
-        type: String,
-        optional: false,
-        label: "Ecosystem",
-        defaultValue: "EBSI",
-        autoform: {
-          type: "select",
-          options() {
-            return [
-              {
-                label: "EBSI",
-                value: "EBSI"
-              }
-            ]
-          }
-        }
-      },
-      owner: {
-        type: String,
-        optional: false
-      }
-    })
+    
     renderedDettachedDefaultModal = Blaze.renderWithData(
       Template.addNewIssuerProfileForm,
-      {
-        newIssuerSchema: newIssuerSchema
-      },
+      {},
       parent
     )
     modal
@@ -96,6 +51,35 @@ Template.issuerProfiles.events({
       } else {
         Bert.alert("There was a problem activating the profile.", "danger", "circular-bottom-right")
       }
+    })
+  }
+})
+
+Template.addNewIssuerProfileForm.onRendered(function() {
+  $('select.dropdown').dropdown()
+})
+
+Template.addNewIssuerProfileForm.events({
+  "click #submitCreateProfile"(e, template) {
+    e.preventDefault()
+    let profileName = template.$("input[name='profile-name']").val()
+    let profileType = template.$("select[name='profile-type']").val()
+    Log.debug("Creating profile with name", profileName, "and type", profileType)
+    if (!profileName || profileName.trim() === "") {
+      Bert.alert("You must provide a profile name", "danger", "circular-bottom-right")
+      return false
+    }
+    Meteor.call("createNewIssuerProfile", {
+      name: profileName,
+      type: profileType
+    }, function(err, result) {
+      if (err || !result) {
+        Bert.alert("There was a problem creating your profile. Ensure that there isn't another profile with the same name.", "danger", "circular-bottom-right")
+        return false
+      }
+      Bert.alert("Profile created successfully", "success", "circular-bottom-right")
+      $("#default-modal.modal").modal("hide")
+      return true
     })
   }
 })

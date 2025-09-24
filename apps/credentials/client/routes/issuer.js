@@ -74,20 +74,13 @@ Router.route(
     document.title = "Credentials Dashboard configuration"
     const notificationSubs = Meteor.subscribe("myNotificationTemplates")
     Tracker.autorun(function () {
-      if (notificationSubs.ready()) {
-        const templates = NotificationTemplates.find({ "owner.oid": org._id }).fetch()
-        self.render("issuerEmailTemplates", {
-          data() {
-            return {
-              slug: self.params._slug,
-              organization: org,
-              templates: templates
-            }
+      self.render("issuerEmailTemplates", {
+        data() {
+          return {
+            slug: self.params._slug,
           }
-        })
-      } else {
-        self.render("loading")
-      }
+        }
+      })
     })
   },
   {
@@ -228,34 +221,22 @@ Router.route(
   function () {
     const self = this
     document.title = "Credentials Dashboard"
-    const notificationSubs = Meteor.subscribe("myNotificationTemplates")
     Tracker.autorun(function () {
-      if (notificationSubs.ready()) {
-        const templates = NotificationTemplates.find({ "owner.oid": ""/* Meteor.user()._id */ }).fetch()
-        self.render("issuerManageHeaderBreadcrumb", {
-          to: "headerBreadcrumb"
-        })
-        self.render("issuerIndex", {
-          data() {
-            return {
-              emailTemplates: templates
-            }
+      self.render("issuerManageHeaderBreadcrumb", {
+        to: "headerBreadcrumb"
+      })
+      self.render("issuerIndex", {
+        data() {
+          return {
+            emailTemplates: []
           }
-        })
-      } else {
-        self.render("loading")
-      }
+        }
+      })
     })
   },
   {
     name: "credentials-issue",
     controller: "IssuerController",
-    template: "issuerIndex",
-    waitOn() {
-      /*if (!Meteor.user()) return*/
-      return [
-        Meteor.subscribe("myCredentials")
-      ]
-    }
+    template: "issuerIndex"
   }
 )

@@ -16,8 +16,7 @@ Package.onUse(api => {
     "iron:router",
     "aldeed:collection2",
     "aldeed:schema-deny",
-    "jquery",
-    "onepass:vault.secrets"
+    "jquery"
   ])
 
   Npm.depends({

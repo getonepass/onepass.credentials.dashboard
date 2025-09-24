@@ -33,7 +33,6 @@ code-prettify@2.0.0
 coffeescript@2.7.0
 coffeescript-compiler@2.4.1
 copleykj:livestamp@1.1.7
-cultofcoders:redis-oplog@2.3.0
 dburles:collection-helpers@1.1.0
 dburles:spacebars-tohtml@1.0.1
 ddp@1.4.1
@@ -101,7 +100,6 @@ manuel:reactivearray@1.0.9
 manuelschoebel:wait-on-lib@0.3.0
 markdown@2.0.0
 matb33:collection-hooks@1.2.2
-mdg:validated-method@0.2.3
 meteor@1.11.5
 meteor-base@1.5.1
 meteor.accounts.onepass.passkey@1.0.0
@@ -132,11 +130,8 @@ oauth2@1.3.2
 observe-sequence@1.0.21
 okgrow:router-autoscroll@0.1.8
 onepass.json-to-simplechema@0.9.1
-onepass:analytics@1.0.0
 onepass:autoform-codemirror@0.9.1
-onepass:search-engine@1.0.1
 onepass:ssi.services@0.9.0
-onepass:vault.secrets@0.9.0
 ordered-dict@1.1.0
 perak:codemirror@1.3.1
 pfafman:filesaver@1.3.2_1

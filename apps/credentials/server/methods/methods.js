@@ -1,34 +1,27 @@
 import fetch from "node-fetch"
 import SimpleSchema from "simpl-schema"
 import formToSchema from "/lib/imports/simple-form-builder.js"
-import qrcode from "qrcode"
 import fs from "node:fs"
 import slugify from "slugify"
 import jwt from "jsonwebtoken"
 import { marked } from "marked"
-import { generateKeyPairSync, publicEncrypt, privateDecrypt } from "crypto"
+import { publicEncrypt, privateDecrypt } from "crypto"
 import Notification from "/components/notifications/server/notifications.js"
 import NotificationTemplate from "/components/notifications/server/templates.js"
 
 Meteor.methods({
-  storeOrganizationKeys: async function (orgId, did, ES256, ES256K, profileSlug) {
-    check(orgId, String)
+  storeProfileKeys: async function (did, ES256, ES256K, profileSlug) {
     check(did, String)
     check(ES256, Object)
     check(ES256K, Object)
     check(profileSlug, String)
 
-    const org = Organizations.findOne({ _id: new Mongo.ObjectID(orgId) })
-    if (!org) {
-      return false
-    }
-
-    if (!Roles.userIsInRole(Meteor.userId(), ["admin"], `organization-${org._id._str}`)) {
+    if (!Meteor.user() || !Meteor.user().profile?.credentialsDashboard?.profiles) {
       return false
     }
 
     let issuerProfile = false
-    for (const profile of org.services.credentials_dashboard.profiles) {
+    for (const profile of Meteor.user().profile.credentialsDashboard.profiles) {
       if (profile.slug === profileSlug) {
         issuerProfile = profile
       }
@@ -39,8 +32,7 @@ Meteor.methods({
     }
 
     let secretValue = false
-    if (issuerProfile.type === "EBSI") {
-      // Primeiro, verificamos se o did está rexistrado no did registry de EBSI e obtemos as claves públicas
+    if (issuerProfile.type === "ebsi") {
       let response = await fetch(`https://api-pilot.ebsi.eu/did-registry/v5/identifiers/${did}`, {
         method: "GET",
         headers: {
@@ -71,7 +63,6 @@ Meteor.methods({
           keys
         }
 
-        // Obtemos as credenciais que o did pode emitir
         let response = await fetch(`https://api-pilot.ebsi.eu/trusted-issuers-registry/v5/issuers/${did}/attributes`, {
           method: "GET",
           headers: {
@@ -99,7 +90,8 @@ Meteor.methods({
             }
             const vcData = jwt.decode(attributeData.attribute.body, { complete: true })
             if (vcData?.payload?.vc?.credentialSubject?.accreditedFor) {
-              for (const accreditation of vcData.payload.vc.credentialSubject.accreditedFor) {
+              authorizedCredentials = vcData.payload.vc.credentialSubject.accreditedFor
+              /*for (const accreditation of vcData.payload.vc.credentialSubject.accreditedFor) {
                 if (accreditation.schemaId) {
                   // Comprobar se temos un (ou varios) schemas con este URL na base de datos
                   const schemas = Schemas.find({ "credential_settings.base_schema_url": accreditation.schemaId }).fetch()
@@ -118,18 +110,18 @@ Meteor.methods({
                     }
                   }
                 }
-              }
+              }*/
             }
           }
           // console.log(authorizedCredentials)
           if (authorizedCredentials.length > 0) {
             console.log(authorizedCredentials)
-            Organizations.update({
-              _id: org._id,
-              "services.credentials_dashboard.profiles.slug": issuerProfile.slug
+            Meteor.users.update({
+              _id: Meteor.user()._id,
+              "profile.credentialsDashboard.profiles.slug": issuerProfile.slug
             }, {
               $set: {
-                "services.credentials_dashboard.profiles.$.issuable_credentials": authorizedCredentials
+                "profile.credentialsDashboard.profiles.$.issuable_credentials": authorizedCredentials
               }
             })
           } else {
@@ -146,12 +138,12 @@ Meteor.methods({
         encryptedArray.push(publicEncrypt(publicKey, Buffer.from(partialSecret)).toString("base64"))
       }
       // Save secrets, splitted in multiple encrypted strings
-      Organizations.update({
-        _id: org._id,
-        "services.credentials_dashboard.profiles.slug": issuerProfile.slug
+      Meteor.users.update({
+        _id: Meteor.user()._id,
+        "profile.credentialsDashboard.profiles.slug": issuerProfile.slug
       }, {
         $set: {
-          "services.credentials_dashboard.profiles.$.secrets": encryptedArray
+          "profile.credentialsDashboard.profiles.$.secrets": encryptedArray
         }
       })
     } else {
@@ -408,11 +400,6 @@ Meteor.methods({
     check(emailTemplateData, Object)
 
     try {
-      const org = Organizations.findOne({ _id: new Mongo.ObjectID(emailTemplateData.owner) })
-      if (!org || !Roles.userIsInRole(Meteor.userId(), ["admin"], `organization-${org._id._str}`)) {
-        throw new Error("createNewEmailTemplate ERROR: Access denied")
-      }
-
       // Check if the email body contains the required placeholders
       if (
         emailTemplateData.email_body.indexOf("{url}") === -1 ||
@@ -423,15 +410,10 @@ Meteor.methods({
 
       // Insert the new notification template
       emailTemplateData.owner = {
-        oid: org._id,
-        oslug: org.slug,
-        oname: org.profile.name
+        uid: Meteor.user()._id,
+        uname: Meteor.user().uername
       }
-      NotificationTemplates.insert({
-        targets: [],
-        type: "email",
-        ...emailTemplateData
-      })
+      /* Meteor.users.update({}) */
 
       return true
     } catch (e) {
@@ -447,16 +429,7 @@ Meteor.methods({
     }
 
     try {
-      const emailTemplate = NotificationTemplates.findOne({ _id: templateId })
-      if (emailTemplate) {
-        const org = Organizations.findOne({ _id: emailTemplate?.owner?.oid })
-        if (!org || !Roles.userIsInRole(Meteor.userId(), ["admin"], `organization-${org._id._str}`)) {
-          throw new Error("removeEmailTemplate ERROR: Access denied")
-        }
-
-        NotificationTemplates.remove({ _id: templateId })
-        return true
-      }
+      /*Meteor.users.update({ _id: Meteor.user()._id })*/
       return true
     } catch (e) {
       console.log(e)
@@ -467,9 +440,8 @@ Meteor.methods({
     check(profileData, Object)
 
     try {
-      const org = Organizations.findOne({ _id: new Mongo.ObjectID(profileData.owner) })
-      if (!org || !Roles.userIsInRole(Meteor.userId(), ["admin"], `organization-${org._id._str}`)) {
-        throw new Error("createNewIssuerProfile ERROR: Access denied")
+      if (!Meteor.user()) {
+        throw new Error("createNewIssuerProfile ERROR: No user logged in")
       }
 
       // Create and check profile slug
@@ -479,10 +451,10 @@ Meteor.methods({
       })
 
       let active = true
-      if (org?.services?.credentials_dashboard?.profiles?.length > 0) {
+      if (Meteor.user()?.profile?.credentialsDashboard?.profiles?.length > 0) {
         active = false
         // Check that no profile with the same name exists
-        for (const profile of org.services.credentials_dashboard.profiles) {
+        for (const profile of Meteor.user().profile.credentialsDashboard.profiles) {
           if (profile.name === profileData.name || profile.slug === profileSlug) {
             throw new Error(`createNewIssuerProfile ERROR: A profile with the name ${profileData.name} already exists.`)
           }
@@ -490,14 +462,13 @@ Meteor.methods({
       }
 
       // Insert the new profile
-      Organizations.update(
-        { _id: org._id },
+      Meteor.users.update(
+        { _id: Meteor.user()._id },
         {
           $push: {
-            "services.credentials_dashboard.profiles": {
+            "profile.credentialsDashboard.profiles": {
               name: profileData.name,
               slug: profileSlug,
-              logo: profileData.logo,
               type: profileData.type,
               active: active,
               issuable_credentials: []
@@ -512,26 +483,20 @@ Meteor.methods({
       return false
     }
   },
-  removeIssuerProfile: async function (profileSlug, orgId) {
+  removeIssuerProfile: async function (profileSlug) {
     check(profileSlug, String)
-    check(orgId, Mongo.ObjectID)
 
     if (!Meteor.userId()) {
       return false
     }
 
     try {
-      const org = Organizations.findOne({ _id: orgId })
-      if (!org || !Roles.userIsInRole(Meteor.userId(), ["admin"], `organization-${org._id._str}`)) {
-        throw new Error("removeIssuerProfile ERROR: Access denied")
-      }
-      // TODO: Remove keys/secrets from the Vault if any
-      // TODO (ankso): Remove all offers/requests related to this profile
-      Organizations.update(
-        { _id: org._id },
+      // TODO: Remove all offers/requests related to this profile
+      Meteor.users.update(
+        { _id: Meteor.user()._id },
         {
           $pull: {
-            "services.credentials_dashboard.profiles": {
+            "profile.credentialsDashboard.profiles": {
               slug: profileSlug
             }
           }
@@ -543,21 +508,15 @@ Meteor.methods({
       return false
     }
   },
-  activateIssuerProfile: async function (profileSlug, orgId) {
+  activateIssuerProfile: async function (profileSlug) {
     check(profileSlug, String)
-    check(orgId, Mongo.ObjectID)
 
-    if (!Meteor.userId()) {
+    if (!Meteor.userId() || !Meteor.user()?.profile?.credentialsDashboard?.profiles) {
       return false
     }
 
     try {
-      const org = Organizations.findOne({ _id: orgId })
-      if (!org || !Roles.userIsInRole(Meteor.userId(), ["admin"], `organization-${org._id._str}`)) {
-        throw new Error("removeIssuerProfile ERROR: Access denied")
-      }
-
-      let newProfilesArray = org.services.credentials_dashboard.profiles
+      let newProfilesArray = Meteor.user().profile.credentialsDashboard.profiles
       for (const [index, profile] of newProfilesArray.entries()) {
         if (profile.active) {
           newProfilesArray[index].active = false
@@ -566,11 +525,11 @@ Meteor.methods({
           newProfilesArray[index].active = true
         }
       }
-      Organizations.update(
-        { _id: org._id },
+      Meteor.users.update(
+        { _id: Meteor.user()._id },
         {
           $set: {
-            "services.credentials_dashboard.profiles": newProfilesArray
+            "profile.credentialsDashboard.profiles": newProfilesArray
           }
         }
       )
@@ -639,20 +598,22 @@ Meteor.methods({
       return false
     }
   },
-  getIssuerProfileSecrets: async function(orgId, profileSlug) {
-    check(orgId, Mongo.ObjectID)
+  getIssuerProfileSecrets: async function(profileSlug) {
     check(profileSlug, String)
 
     try {
       const privateKey = fs.readFileSync(process.cwd() + "/assets/app/pem/private.pem")
-      const org = Organizations.findOne({ _id: orgId })
 
-      if (!org || !Roles.userIsInRole(Meteor.userId(), ["admin"], `organization-${org._id._str}`)) {
+      if (!Meteor.user()) {
         throw new Error("getIssuerProfileSecrets ERROR: Access denied")
       }
 
+      if (!Meteor.user().profile?.credentialsDashboard?.profiles) {
+        return false
+      }
+
       let issuerProfile = null
-      for (const profile of org?.services?.credentials_dashboard?.profiles) {
+      for (const profile of Meteor.user().profile.credentialsDashboard.profiles) {
         if (profile.slug === profileSlug) {
           issuerProfile = profile
         }
