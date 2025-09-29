@@ -56,7 +56,10 @@ Template.issuerIndex.helpers({
     let cids = []
     const profile = Template.instance().activeProfile.get()
     for (const credential of profile.issuable_credentials) {
-      cids.push(credential.schemaId)
+      if (!credential.title || !credential.fields || credential.fields.length === 0) {
+        continue
+      }
+      cids.push(credential.title)
     }
     return cids
   },
@@ -87,9 +90,9 @@ Template.issuerIndex.events({
     }
   },
   "change input[name=credential]": function (event, instanceTemplate) {
-    const credentialSchema = $(event.currentTarget).val()
-    if (credentialSchema) {
-      Session.set("issuerIndex.selectedCredential", credentialSchema)
+    const credential = $(event.currentTarget).val()
+    if (credential) {
+      Session.set("issuerIndex.selectedCredential", credential)
     } else {
       Session.set("issuerIndex.selectedCredential", false)
     }

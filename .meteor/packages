@@ -99,7 +99,6 @@ aldeed:schema-deny
 manuel:reactivearray
 react-template-helper
 dburles:spacebars-tohtml
-onepass:ssi.services
 meteor.accounts.onepass.passkey
 seba:method-hooks
 disable-oplog@1.0.7

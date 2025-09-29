@@ -1,5 +1,5 @@
 import SimpleSchema from "simpl-schema"
-SimpleSchema.extendOptions(["autoform", "index", "unique", "denyInsert", "denyUpdate"])
+SimpleSchema.extendOptions(["index", "unique", "denyInsert", "denyUpdate"])
 
 OIDCVCOffers = new Mongo.Collection("OIDCVCOffers", {
   idGeneration: "MONGO"
@@ -23,30 +23,10 @@ const userMiniSchema = new SimpleSchema({
   }
 })
 
-const orgMiniSchema = new SimpleSchema({
-  oid: {
-    type: Object,
-    optional: false,
-    blackbox: true,
-    label: "Org ObjectID"
-  },
-  oname: {
-    type: String,
-    optional: true,
-    label: "Org name"
-  },
-  oslug: {
-    type: String,
-    optional: true,
-    label: "Org slug"
-  }
-})
-
 const credentialMiniSchema = new SimpleSchema({
   cid: {
-    type: Object,
+    type: String,
     optional: false,
-    blackbox: true,
     label: "Credential ObjectID"
   },
   cname: {
@@ -54,10 +34,11 @@ const credentialMiniSchema = new SimpleSchema({
     optional: true,
     label: "Credential name"
   },
-  cslug: {
-    type: String,
+  fields: {
+    type: Object,
+    blackbox: true,
     optional: true,
-    label: "Credential slug"
+    label: "Credential fields"
   },
   cdescription: {
     type: String,
@@ -109,7 +90,7 @@ const OIDCVCOffersSchema = new SimpleSchema({
     optional: true
   },
   owner: {
-    type: SimpleSchema.oneOf(orgMiniSchema, userMiniSchema),
+    type: userMiniSchema,
     optional: true
   },
   owner_did: {
@@ -121,7 +102,7 @@ const OIDCVCOffersSchema = new SimpleSchema({
     optional: true
   },
   issuer: {
-    type: orgMiniSchema,
+    type: userMiniSchema,
     optional: false
   },
   issuer_profile: {

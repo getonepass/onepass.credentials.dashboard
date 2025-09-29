@@ -27,9 +27,9 @@ Template.claimCredential.events({
     const pinCode = templateInstance.$("jb-pin-input").val()
     Meteor.call("claimVCOfferRequest", Router.current().params._offerID, pinCode, function (error, result) {
       $(event.currentTarget).removeClass("loading")
-
+        console.log(error, result)
        if (!error && result) {
-        SingleOIDCVCOffersSubs.subscribe("VCOfferByIdAndPin", Router.current().params._offerID, pinCode)
+        Meteor.subscribe("VCOfferByIdAndPin", Router.current().params._offerID, pinCode)
         templateInstance.credentialOffer.set(result)
        } else {
           templateInstance.credentialOffer.set(false)

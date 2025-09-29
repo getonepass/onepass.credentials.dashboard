@@ -72,7 +72,6 @@ Meteor.methods({
         const ebsiIssuerAttributesData = await response.json()
         if (ebsiIssuerAttributesData.items) {
           let authorizedCredentials = []
-          let addedCIDs = []
           for (const attribute of ebsiIssuerAttributesData.items) {
             if (!attribute.href) {
               continue
@@ -90,32 +89,41 @@ Meteor.methods({
             }
             const vcData = jwt.decode(attributeData.attribute.body, { complete: true })
             if (vcData?.payload?.vc?.credentialSubject?.accreditedFor) {
-              authorizedCredentials = vcData.payload.vc.credentialSubject.accreditedFor
-              /*for (const accreditation of vcData.payload.vc.credentialSubject.accreditedFor) {
+              for (const accreditation of vcData.payload.vc.credentialSubject.accreditedFor) {
                 if (accreditation.schemaId) {
-                  // Comprobar se temos un (ou varios) schemas con este URL na base de datos
-                  const schemas = Schemas.find({ "credential_settings.base_schema_url": accreditation.schemaId }).fetch()
-                  if (schemas.length > 0) {
-                    for (const credential of schemas) {
-                      if (addedCIDs.indexOf(credential.slug) !== -1) {
-                        continue
+                  let authorizedCredential = {
+                    schemaId: accreditation.schemaId
+                  }
+                  let schemaResponse = await fetch(accreditation.schemaId, {
+                    method: "GET",
+                    headers: {
+                      "Content-Type": "application/json"
+                    }
+                  })
+                  const schema = await schemaResponse.json()
+                  authorizedCredential.title = schema?.title || ""
+                  authorizedCredential.description = schema?.description || ""
+                  if (schema?.allOf) {
+                    for (const field of schema.allOf) {
+                      if (field?.properties?.credentialSubject?.properties) {
+                        authorizedCredential.fields = field.properties.credentialSubject.properties
+                        for (const cField in authorizedCredential.fields) {
+                          if (field?.properties?.credentialSubject?.required?.indexOf(cField) === -1) {
+                            authorizedCredential.fields[cField].optional = true
+                          } else {
+                            authorizedCredential.fields[cField].optional = false
+                          }
+                        }
                       }
-                      authorizedCredentials.push({
-                        cid: credential._id,
-                        cname: credential.name,
-                        cslug: credential.slug,
-                        curl: credential.credential_settings.base_schema_url
-                      })
-                      addedCIDs.push(credential.slug)
                     }
                   }
+                  authorizedCredentials.push(authorizedCredential)
                 }
-              }*/
+              }
             }
           }
           // console.log(authorizedCredentials)
           if (authorizedCredentials.length > 0) {
-            console.log(authorizedCredentials)
             Meteor.users.update({
               _id: Meteor.user()._id,
               "profile.credentialsDashboard.profiles.slug": issuerProfile.slug
@@ -154,7 +162,6 @@ Meteor.methods({
   createVCOfferRequest: async function (
     issuerId,
     issuerProfile,
-    targetId,
     credentialId,
     payload,
     notificationEmail,
@@ -163,144 +170,110 @@ Meteor.methods({
   ) {
     check(issuerId, String)
     check(issuerProfile, String)
-    check(targetId, String)
     check(credentialId, String)
     check(payload, Object)
     check(notificationEmail, String)
 
-    const org = Organizations.findOne({ _id: new Mongo.ObjectID(issuerId) })
-    const targetOrg = targetId ? Organizations.findOne({ _id: new Mongo.ObjectID(targetId) }) : false
-    const credential = Schemas.findOne({ _id: new Mongo.ObjectID(credentialId) })
-    if (
-      !org ||
-      !credential ||
-      !credential?.credential_settings?.base_schema_url ||
-      !credential?.credential_settings?.issuer_credential_id ||
-      !credential?.credential_settings?.data_injection_object_name
-    ) {
-      return false
+    if (!Meteor.user() || !Meteor.user().profile?.credentialsDashboard?.profiles) {
+      throw new Error("createVCOfferRequest ERROR: No user logged in or no issuer profile")
     }
 
-    if (!Roles.userIsInRole(Meteor.userId(), ["admin"], `organization-${org._id._str}`)) {
+    let credential = null
+    for (const profile of Meteor.user().profile.credentialsDashboard.profiles) {
+      if (profile.slug === issuerProfile) {
+        for (const cProfile of profile.issuable_credentials) {
+          if (cProfile.title === credentialId) {
+            credential = cProfile
+            break
+          }
+        }
+        break
+      }
+    }
+
+    if (!credential) {
       return false
     }
 
     try {
-      const options = {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json"
+      // Recover email template
+      // let template = NotificationTemplates.findOne({ _id: new Mongo.ObjectID(emailTemplate), "owner.oid": org._id })
+      // Comprobar que os sender está na lista de senders da org
+      /*let identity = null
+      if (org.senders) {
+        for (const sender of org.senders) {
+          if (sender.email === senderIdentity) {
+            identity = sender
+          }
         }
       }
-      const response = await fetch(credential.credential_settings.base_schema_url, options)
-      const credentialBaseSchema = await response.json()
-      if (credentialBaseSchema) {
-        // Preparamos o SimpleSchema para verificar os datos
-        const schemaObject = new SimpleSchema(formToSchema(credential.fields, { isCredential: true }))
-        // Validamos os datos
-        schemaObject.validate(payload)
-        // Recuperamos o template do email
-        let template = NotificationTemplates.findOne({ _id: new Mongo.ObjectID(emailTemplate), "owner.oid": org._id })
-        // Comprobar que os sender está na lista de senders da org
-        let identity = null
-        if (org.senders) {
-          for (const sender of org.senders) {
-            if (sender.email === senderIdentity) {
-              identity = sender
-            }
-          }
+      if (senderIdentity === `${org.slug}@${Meteor.settings.public.emailHost}`) {
+        identity = {
+          email: senderIdentity,
+          reply_email: senderIdentity
         }
-        if (senderIdentity === `${org.slug}@${Meteor.settings.public.emailHost}`) {
-          identity = {
-            email: senderIdentity,
-            reply_email: senderIdentity
-          }
-        }
-        if (!template || !identity) {
-          return false
-        }
-        const code = Math.random().toString().substr(2, 6)
-        let issuerProfileSlug = false
-        for (const profile of org.services.credentials_dashboard.profiles) {
-          if (profile.active && profile.slug === issuerProfile) {
-            if (!profile.secrets) {
-              throw new Error(`createVCOfferRequest: Issuer profile ${issuerProfile} for organization ${org.slug} has no private/public nor identity set.`)
-            }
-            issuerProfileSlug = profile.slug
-          }
-        }
-        if (!issuerProfileSlug) {
-          throw new Error(`createVCOfferRequest: Issuer profile ${issuerProfile} for organization ${org.slug} not found`)
-        }
-        let DBPayload = {
-          createdBy: { uid: Meteor.userId(), uname: Meteor.user().username, uavatar: Meteor.user().profile.avatar },
-          credentialSchema: {
-            cid: credential._id,
-            cname: credential.name,
-            cslug: credential.slug,
-            cdescription: credential.description
-          },
-          issuer: {
-            oid: org._id,
-            oname: org.profile.name,
-            oslug: org.slug
-          },
-          issuer_profile: issuerProfileSlug,
-          status: "pending",
-          payload: {
-            credentialData: payload,
-            credentialSchema: credential.credential_settings.base_schema_url
-          },
-          response: { data: null },
-          QRCode: null,
-          url: null,
-          session_id: null,
-          notification_email: notificationEmail,
-          userPinRequired: true,
-          userPin: code,
-          pinLength: code.length,
-          notificationConfig: {
-            templateId: emailTemplate,
-            templateName: template.template_name,
-            senderIdentity: senderIdentity
-          }
-        }
-        if (targetOrg) {
-          DBPayload.owner = {
-            oid: targetOrg._id,
-            oname: targetOrg.profile.name,
-            oslug: targetOrg.slug
-          }
-        } else if (payload?.id) {
-          DBPayload.owner_did = payload.id
-        }
-        const result = OIDCVCOffers.insert(DBPayload)
-        // Send notification
-        if (notificationEmail) {
-          const notification = new Notification({
-            template: new NotificationTemplate({
-              source: "database",
-              id: emailTemplate,
-              ownerId: org._id._str
-            }),
-            user: Meteor.user(),
-            senderId: org._id._str,
-            additionalParams: {
-              url: `${Meteor.absoluteUrl()}credentials/offer/${result._str}`,
-              "pin code": code,
-              ...payload
-            },
-            recipients: [notificationEmail],
-            identity: identity.email,
-            replyIdentity: identity.reply_email,
-            emailClient: "ses"
-          })
-          notification.getTemplate().setBody(marked(notification.getTemplate().getBuiltBody(notification.getAdditionalParams())))
-          notification.send()
-        }
-        return true
       }
-      return false
+      if (!template || !identity) {
+        return false
+      }*/
+      const code = Math.random().toString().substr(2, 6)
+      let DBPayload = {
+        createdBy: { uid: Meteor.userId(), uname: Meteor.user().username, uavatar: Meteor.user().profile.avatar },
+        credentialSchema: {
+          cid: credential.schemaId,
+          cname: credential.title,
+          cdescription: credential.description,
+          fields: credential.fields
+        },
+        issuer: { uid: Meteor.userId(), uname: Meteor.user().username, uavatar: Meteor.user().profile.avatar },
+        issuer_profile: issuerProfile,
+        status: "pending",
+        payload: {
+          credentialData: payload,
+          credentialSchema: credential.schemaId
+        },
+        response: { data: null },
+        QRCode: null,
+        url: null,
+        session_id: null,
+        notification_email: notificationEmail,
+        userPinRequired: true,
+        userPin: code,
+        pinLength: code.length
+        /*notificationConfig: {
+          templateId: emailTemplate,
+          templateName: template.template_name,
+          senderIdentity: senderIdentity
+        }*/
+      }
+      DBPayload.owner_did = payload.id
+      const result = OIDCVCOffers.insert(DBPayload)
+      // Send notification
+      /* Example of sending email with a notification system
+      if (notificationEmail) {
+        const notification = new Notification({
+          template: new NotificationTemplate({
+            source: "database",
+            id: emailTemplate,
+            ownerId: Meteor.user()._id
+          }),
+          user: Meteor.user(),
+          senderId: Meteor.user()._id,
+          additionalParams: {
+            url: `${Meteor.absoluteUrl()}credentials/offer/${result._str}`,
+            "pin code": code,
+            ...payload
+          },
+          recipients: [notificationEmail],
+          identity: identity.email,
+          replyIdentity: identity.reply_email,
+          emailClient: "ses"
+        })
+        notification.getTemplate().setBody(marked(notification.getTemplate().getBuiltBody(notification.getAdditionalParams())))
+        notification.send()
+      }
+      */
+      return true
     } catch (e) {
       Log.error(e)
       throw new Error("Credential offer request failed: " + e.message)
@@ -335,10 +308,7 @@ Meteor.methods({
         // Generate new session in walt.id API and new QR code
         const result = await Meteor.call(
           "createVCOffer",
-          formToSchema,
-          offer.issuer.oid._str,
-          offer.owner ? offer.owner.oid._str : "",
-          offer.credentialSchema.cid._str,
+          offer.credentialSchema.cid,
           offer._id._str,
           pin,
           offer.payload.credentialData,
@@ -359,7 +329,7 @@ Meteor.methods({
     try {
       const offer = OIDCVCOffers.findOne({ _id: new Mongo.ObjectID(requestId) })
       if (offer) {
-        if (!Roles.userIsInRole(Meteor.userId(), ["admin"], `organization-${offer.issuer.oid._str}`)) {
+        if (Meteor.userId() !== offer.issuer.uid) {
           return false
         }
 
@@ -384,7 +354,7 @@ Meteor.methods({
     try {
       const offer = OIDCVCOffers.findOne({ _id: new Mongo.ObjectID(requestId) })
       if (offer) {
-        if (!Roles.userIsInRole(Meteor.userId(), ["admin"], `organization-${offer.issuer.oid._str}`)) {
+        if (Meteor.userId() !== offer.issuer.uid) {
           return false
         }
         OIDCVCOffers.remove({ _id: offer._id })
@@ -543,13 +513,8 @@ Meteor.methods({
     check(presentationDefinitionData, Object)
     
     try {
-      const org = Organizations.findOne({ _id: new Mongo.ObjectID(presentationDefinitionData.owner) })
-      if (!org || !Roles.userIsInRole(Meteor.userId(), ["admin"], `organization-${org._id._str}`)) {
-        throw new Error("createNewPresentationDefinition ERROR: Access denied")
-      }
-
       // Check that no presentation with the same name exists
-      const existingPresentations = PresentationDefinitions.find({ "owner.oid": org._id }).fetch()
+      const existingPresentations = PresentationDefinitions.find({ "owner.uid": Meteor.userId() }).fetch()
       for (const existingPresentationDefinition of existingPresentations) {
         if (existingPresentationDefinition.name === presentationDefinitionData.name) {
           throw new Error(`createNewPresentationDefinition ERROR: A presentation definition with the name ${presentationDefinitionData.name} already exists.`)
@@ -558,15 +523,15 @@ Meteor.methods({
 
       // Insert the new presentation definition
       presentationDefinitionData.owner = {
-        oid: org._id,
-        oslug: org.slug,
-        oname: org.profile.name
+        uid: Meteor.userId(),
+        uvatar: Meteor.user().profile?.avatar || "",
+        uname: Meteor.user().username
       }
       PresentationDefinitions.insert({
         createdBy: {
           uid: Meteor.user()._id,
           uname: Meteor.user().username,
-          uavatar: Meteor.user().profile.avatar
+          uavatar: Meteor.user().profile?.avatar || ""
         },
         ...presentationDefinitionData
       })
@@ -577,18 +542,16 @@ Meteor.methods({
       return false
     }
   },
-  removePresentationDefinition: async function (presentationDefinitionId, orgId) {
+  removePresentationDefinition: async function (presentationDefinitionId) {
     check(presentationDefinitionId, String)
-    check(orgId, Mongo.ObjectID)
 
     if (!Meteor.userId()) {
       return false
     }
 
     try {
-      const org = Organizations.findOne({ _id: orgId })
-      if (!org || !Roles.userIsInRole(Meteor.userId(), ["admin"], `organization-${org._id._str}`)) {
-        throw new Error("removePresentationDefinition ERROR: Access denied")
+      if (Meteor.userId() !== PresentationDefinitions.findOne({ _id: new Mongo.ObjectID(presentationDefinitionId) })?.owner?.uid) {
+        return false
       }
 
       PresentationDefinitions.remove({ _id: new Mongo.ObjectID(presentationDefinitionId) })

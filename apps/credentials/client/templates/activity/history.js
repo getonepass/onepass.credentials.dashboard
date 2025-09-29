@@ -12,22 +12,22 @@ Template.issuerHistory.helpers({
   history() {
     const query = {}
     if (Template.instance().scope.get() === "issued") {
-      query["issuer.oslug"] = getContext()
+      query["issuer.uid"] = Meteor.userId()
       query.status = "issued"
       return OIDCVCOffers.find(query, { sort: { createdAt: -1 } }).fetch()
     }
     if (Template.instance().scope.get() === "offered") {
-      query["issuer.oslug"] = getContext()
+      query["issuer.uid"] = Meteor.userId()
       query.status = {$ne: "issued"}
       return OIDCVCOffers.find(query, { sort: { createdAt: -1 } }).fetch()
     }
     if (Template.instance().scope.get() === "requested") {
-      query["verifier.oslug"] = getContext()
+      query["verifier.uid"] = Meteor.userId()
       query.status = { $ne: "verified" }
       return OIDCVPRequests.find(query, { sort: { createdAt: -1 } }).fetch()
     }
     if (Template.instance().scope.get() === "presented") {
-      query["verifier.oslug"] = getContext()
+      query["verifier.uid"] = Meteor.userId()
       query.status = "verified"
       return OIDCVPRequests.find(query, { sort: { createdAt: -1 } }).fetch()
     }

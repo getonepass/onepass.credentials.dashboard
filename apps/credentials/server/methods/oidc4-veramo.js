@@ -1,4 +1,4 @@
-import qrcode from "qrcode"
+/*import qrcode from "qrcode"
 import { createAgent } from "@veramo/core"
 import { OID4VCIRestClient } from "@sphereon/ssi-sdk.oid4vci-issuer-rest-client"
 import { SIOPv2OID4VPRPRestClient } from "@sphereon/ssi-sdk.siopv2-oid4vp-rp-rest-client"
@@ -236,3 +236,4 @@ Meteor.methods({
     }
   }
 })
+*/

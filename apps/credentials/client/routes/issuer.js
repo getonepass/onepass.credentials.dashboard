@@ -199,8 +199,8 @@ Router.route(
   function () {
     const self = this
     document.title = "Issuance history"
-    OIDCVCOffersSubs.subscribe("myOrgVCOffers")
-    OIDCVPRequestsSubs.subscribe("myOrgVPRequests")
+    Meteor.subscribe("myVCOffers")
+    Meteor.subscribe("myVPRequests")
     Tracker.autorun(function () {
       self.render("issuerManageHeaderBreadcrumb", {
         to: "headerBreadcrumb"
